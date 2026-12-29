@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS olay (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    baslik TEXT NOT NULL,
+    kategori TEXT NOT NULL,
+    yil INTEGER,
+    aciklama TEXT NOT NULL,
+    olusturma TEXT DEFAULT CURRENT_TIMESTAMP
+);

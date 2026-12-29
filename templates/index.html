@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#48111d">
+  <meta name="description" content="Tarih boyunca yaşanan olayları keşfedin ve kendi arşivinizi oluşturun.">
+  <title>Eren'in Tarih Arşivi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="flag-motif" aria-hidden="true">
+    <svg viewBox="0 0 360 260" role="presentation">
+      <circle class="motif-gold" cx="130" cy="112" r="72"></circle>
+      <circle class="motif-cutout" cx="160" cy="84" r="67"></circle>
+      <path class="motif-gold" d="m224 50 10 21 23 3-17 16 4 23-20-11-20 11 4-23-17-16 23-3z"></path>
+      <path class="motif-gold motif-small-star" d="m281 103 5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z"></path>
+    </svg>
+  </div>
+
+  <header class="site-header">
+    <a class="brand" href="/site" aria-label="Eren'in Tarih Arşivi ana sayfa">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>EREN'İN TARİH ARŞİVİ</span>
+    </a>
+    <a class="api-link" href="/" aria-label="REST API bilgilerine git">
+      REST API <span aria-hidden="true">↗</span>
+    </a>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow"><span aria-hidden="true"></span> ZAMANIN İZİNDE</p>
+      <h1 id="page-title">Eren'in Tarih <em>Arşivi</em></h1>
+      <p class="hero-copy">
+        Geçmişin dönüm noktalarını keşfedin. Tarihi olayları arayın, arşivinize ekleyin
+        ve bilgileri düzenleyin.
+      </p>
+      <div class="hero-caption">
+        <span class="caption-line" aria-hidden="true"></span>
+        <span>Geçmişi kaydet, geleceğe aktar.</span>
+      </div>
+    </section>
+
+    <div class="content-grid">
+      <aside class="entry-panel panel" aria-labelledby="entry-title">
+        <div class="panel-heading">
+          <div>
+            <p class="section-kicker">ARŞİVİNİ GENİŞLET</p>
+            <h2 id="entry-title">Yeni olay ekle</h2>
+          </div>
+          <span class="heading-icon" aria-hidden="true">＋</span>
+        </div>
+
+        <form id="create-form" class="event-form">
+          <label for="new-title">Olay başlığı</label>
+          <input id="new-title" name="baslik" type="text" maxlength="200" required
+                 placeholder="Örn. İstanbul'un Fethi" autocomplete="off">
+
+          <label for="new-category">Kategori</label>
+          <input id="new-category" name="kategori" type="text" list="category-options"
+                 required placeholder="Bir kategori yazın">
+          <datalist id="category-options">
+            <option value="Osmanlı Tarihi"></option>
+            <option value="Savaş"></option>
+            <option value="Antlaşma"></option>
+            <option value="Bilim ve Kültür"></option>
+          </datalist>
+
+          <label for="new-year">Yıl <span class="optional">(isteğe bağlı)</span></label>
+          <input id="new-year" name="yil" type="number" min="1000" max="2026" step="1"
+                 inputmode="numeric" placeholder="Örn. 1453">
+
+          <label for="new-description">Kısa açıklama</label>
+          <textarea id="new-description" name="aciklama" rows="4" required
+                    placeholder="Bu olayın tarihsel önemini kısaca anlatın..."></textarea>
+
+          <button class="button button-primary submit-button" type="submit">
+            <span aria-hidden="true">＋</span> Arşive ekle
+          </button>
+        </form>
+        <p class="form-note"><span aria-hidden="true">✧</span> Bilgileriniz bu arşive kaydedilir.</p>
+      </aside>
+
+      <section class="archive-section" aria-labelledby="archive-title">
+        <div class="archive-heading">
+          <div>
+            <p class="section-kicker">TARİHİN SAYFALARI</p>
+            <h2 id="archive-title">Olay arşivi</h2>
+          </div>
+          <span id="event-count" class="event-count" aria-live="polite">Yükleniyor…</span>
+        </div>
+
+        <form id="search-form" class="search-bar" role="search">
+          <label class="visually-hidden" for="search-input">Tarihi olay ara</label>
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <circle cx="10.8" cy="10.8" r="6.8"></circle>
+              <path d="m16 16 4.5 4.5"></path>
+            </svg>
+          </span>
+          <input id="search-input" name="q" type="search"
+                 placeholder="Tarihi olay ara..." autocomplete="off">
+          <button class="button button-search" type="submit">Ara</button>
+          <button id="clear-search" class="button button-clear" type="button">Temizle</button>
+        </form>
+
+        <div id="notification" class="notification" role="status" aria-live="polite" hidden></div>
+        <div id="events-list" class="events-list" aria-live="polite" aria-busy="true">
+          <div class="list-state">
+            <span class="loading-mark" aria-hidden="true"></span>
+            <p>Arşiv kayıtları getiriliyor…</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <span class="footer-star" aria-hidden="true">✦</span>
+      <span>Tarihin izinde, bilgiyle geleceğe.</span>
+      <a href="/" class="footer-api-link">API belgeleri</a>
+    </footer>
+  </main>
+
+  <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-title">
+    <form id="edit-form" class="event-form dialog-form">
+      <div class="panel-heading dialog-heading">
+        <div>
+          <p class="section-kicker">ARŞİV KAYDI</p>
+          <h2 id="edit-title">Olayı düzenle</h2>
+        </div>
+        <button id="close-dialog" class="icon-button" type="button" aria-label="Düzenlemeyi kapat">×</button>
+      </div>
+      <input id="edit-id" name="id" type="hidden">
+
+      <label for="edit-title-input">Olay başlığı</label>
+      <input id="edit-title-input" name="baslik" type="text" maxlength="200" required>
+
+      <label for="edit-category">Kategori</label>
+      <input id="edit-category" name="kategori" type="text" list="category-options" required>
+
+      <label for="edit-year">Yıl <span class="optional">(isteğe bağlı)</span></label>
+      <input id="edit-year" name="yil" type="number" min="1000" max="2026" step="1" inputmode="numeric">
+
+      <label for="edit-description">Kısa açıklama</label>
+      <textarea id="edit-description" name="aciklama" rows="4" required></textarea>
+
+      <div class="dialog-actions">
+        <button id="cancel-edit" class="button button-clear" type="button">Vazgeç</button>
+        <button class="button button-primary" type="submit">Değişiklikleri kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      const endpoint = "/api/olaylar";
+      const eventList = document.querySelector("#events-list");
+      const countLabel = document.querySelector("#event-count");
+      const searchForm = document.querySelector("#search-form");
+      const searchInput = document.querySelector("#search-input");
+      const notification = document.querySelector("#notification");
+      const createForm = document.querySelector("#create-form");
+      const editForm = document.querySelector("#edit-form");
+      const editDialog = document.querySelector("#edit-dialog");
+      let activeRequest = 0;
+      let noticeTimeout;
+      let searchTimer;
+
+      async function apiRequest(url, options = {}) {
+        const headers = { Accept: "application/json", ...options.headers };
+        if (options.body) headers["Content-Type"] = "application/json";
+
+        const response = await fetch(url, { ...options, headers });
+        if (response.status === 204) return null;
+
+        let result;
+        try {
+          result = await response.json();
+        } catch {
+          throw new Error("Sunucudan geçerli bir JSON yanıtı alınamadı.");
+        }
+        if (!response.ok) {
+          throw new Error(result.hata || "İşlem tamamlanamadı.");
+        }
+        return result;
+      }
+
+      function showNotice(message, type = "success") {
+        window.clearTimeout(noticeTimeout);
+        notification.textContent = message;
+        notification.className = `notification notification-${type}`;
+        notification.setAttribute("role", type === "error" ? "alert" : "status");
+        notification.setAttribute("aria-live", type === "error" ? "assertive" : "polite");
+        notification.hidden = false;
+        noticeTimeout = window.setTimeout(() => {
+          notification.hidden = true;
+        }, 5000);
+      }
+
+      function showListState(message, type = "") {
+        eventList.replaceChildren();
+        const state = document.createElement("div");
+        state.className = `list-state ${type}`.trim();
+        const text = document.createElement("p");
+        text.textContent = message;
+        state.append(text);
+        eventList.append(state);
+      }
+
+      function makeEventCard(event) {
+        const card = document.createElement("article");
+        card.className = "event-card";
+
+        const top = document.createElement("div");
+        top.className = "event-card-top";
+        const category = document.createElement("span");
+        category.className = "category-badge";
+        category.textContent = event.kategori;
+        const year = document.createElement("span");
+        year.className = "event-year";
+        year.textContent = event.yil ?? "Tarih belirtilmedi";
+        top.append(category, year);
+
+        const title = document.createElement("h3");
+        title.textContent = event.baslik;
+        const description = document.createElement("p");
+        description.className = "event-description";
+        description.textContent = event.aciklama;
+
+        const actions = document.createElement("div");
+        actions.className = "event-actions";
+        const editButton = document.createElement("button");
+        editButton.className = "button button-edit";
+        editButton.type = "button";
+        editButton.textContent = "Düzenle";
+        editButton.setAttribute("aria-label", `${event.baslik} olayını düzenle`);
+        editButton.addEventListener("click", () => openEditDialog(event));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "button button-delete";
+        deleteButton.type = "button";
+        deleteButton.textContent = "Sil";
+        deleteButton.setAttribute("aria-label", `${event.baslik} olayını sil`);
+        deleteButton.addEventListener("click", () => removeEvent(event));
+        actions.append(editButton, deleteButton);
+
+        card.append(top, title, description, actions);
+        return card;
+      }
+
+      function renderEvents(events) {
+        eventList.replaceChildren();
+        countLabel.textContent = `${events.length} olay gösteriliyor`;
+
+        if (events.length === 0) {
+          showListState(
+            searchInput.value.trim()
+              ? "Aramanızla eşleşen bir olay bulunamadı."
+              : "Arşiv henüz boş. İlk tarihi olayı siz ekleyin.",
+            "empty-state"
+          );
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        events.forEach((event) => fragment.append(makeEventCard(event)));
+        eventList.append(fragment);
+      }
+
+      async function loadEvents(query = searchInput.value.trim()) {
+        const requestId = ++activeRequest;
+        eventList.setAttribute("aria-busy", "true");
+        showListState("Arşiv kayıtları getiriliyor…", "loading-state");
+        countLabel.textContent = "Yükleniyor…";
+
+        const url = new URL(endpoint, window.location.origin);
+        if (query) url.searchParams.set("q", query);
+
+        try {
+          const events = await apiRequest(url);
+          if (requestId === activeRequest) renderEvents(events);
+        } catch (error) {
+          if (requestId === activeRequest) {
+            countLabel.textContent = "Kayıtlar yüklenemedi";
+            showListState(error.message, "error-state");
+            showNotice(error.message, "error");
+          }
+        } finally {
+          if (requestId === activeRequest) eventList.setAttribute("aria-busy", "false");
+        }
+      }
+
+      function eventPayload(form) {
+        const values = new FormData(form);
+        const year = values.get("yil");
+        return {
+          baslik: String(values.get("baslik")).trim(),
+          kategori: String(values.get("kategori")).trim(),
+          yil: year ? Number(year) : null,
+          aciklama: String(values.get("aciklama")).trim()
+        };
+      }
+
+      function setSubmitting(form, submitting) {
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = submitting;
+        button.setAttribute("aria-busy", String(submitting));
+      }
+
+      createForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setSubmitting(createForm, true);
+        try {
+          await apiRequest(endpoint, {
+            method: "POST",
+            body: JSON.stringify(eventPayload(createForm))
+          });
+          createForm.reset();
+          showNotice("Tarihi olay arşive eklendi.");
+          await loadEvents();
+        } catch (error) {
+          showNotice(error.message, "error");
+        } finally {
+          setSubmitting(createForm, false);
+        }
+      });
+
+      function openEditDialog(event) {
+        document.querySelector("#edit-id").value = event.id;
+        document.querySelector("#edit-title-input").value = event.baslik;
+        document.querySelector("#edit-category").value = event.kategori;
+        document.querySelector("#edit-year").value = event.yil ?? "";
+        document.querySelector("#edit-description").value = event.aciklama;
+        editDialog.showModal();
+        document.querySelector("#edit-title-input").focus();
+      }
+
+      editForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const id = document.querySelector("#edit-id").value;
+        setSubmitting(editForm, true);
+        try {
+          await apiRequest(`${endpoint}/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            body: JSON.stringify(eventPayload(editForm))
+          });
+          editDialog.close();
+          showNotice("Olay kaydı güncellendi.");
+          await loadEvents();
+        } catch (error) {
+          showNotice(error.message, "error");
+        } finally {
+          setSubmitting(editForm, false);
+        }
+      });
+
+      async function removeEvent(event) {
+        const confirmed = window.confirm(`“${event.baslik}” olayını arşivden silmek istiyor musunuz?`);
+        if (!confirmed) return;
+        try {
+          await apiRequest(`${endpoint}/${encodeURIComponent(event.id)}`, { method: "DELETE" });
+          showNotice("Olay arşivden silindi.");
+          await loadEvents();
+        } catch (error) {
+          showNotice(error.message, "error");
+        }
+      }
+
+      searchForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        window.clearTimeout(searchTimer);
+        loadEvents(searchInput.value.trim());
+      });
+
+      searchInput.addEventListener("input", () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+          loadEvents(searchInput.value.trim());
+        }, 250);
+      });
+
+      document.querySelector("#clear-search").addEventListener("click", () => {
+        window.clearTimeout(searchTimer);
+        searchInput.value = "";
+        loadEvents("");
+        searchInput.focus();
+      });
+
+      document.querySelector("#close-dialog").addEventListener("click", () => editDialog.close());
+      document.querySelector("#cancel-edit").addEventListener("click", () => editDialog.close());
+      editDialog.addEventListener("close", () => editForm.reset());
+
+      loadEvents("");
+    })();
+  </script>
+</body>
+</html>
